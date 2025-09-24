@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Trò chơi phân loại sinh vật biển Việt Nam</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; background: #e0f7fa; }
+    h1 { color: #006064; }
+    #game { display: flex; justify-content: space-around; margin-top: 20px; flex-wrap: wrap; }
+    .category { width: 22%; min-height: 300px; border: 2px dashed #006064; border-radius: 12px;
+                padding: 10px; background: #ffffffaa; margin-bottom: 20px; }
+    .category h2 { color: #004d40; }
+    .item { margin: 10px; cursor: grab; display: inline-block; }
+    .item img { width: 100px; height: 80px; object-fit: cover; display: block; margin: auto; border-radius: 8px; }
+    .item span { display: block; margin-top: 5px; font-weight: bold; color: #004d40; }
+    #score { font-size: 20px; margin-top: 20px; font-weight: bold; }
+    button { margin-top: 20px; padding: 10px 20px; border: none; border-radius: 8px;
+             background: #006064; color: white; font-size: 16px; cursor: pointer; }
+    button:hover { background: #004d40; }
+  </style>
+</head>
+<body>
+  <h1>🐟 Trò chơi phân loại sinh vật biển Việt Nam 🦀</h1>
+  <div id="game"></div>
+  <div id="score">Điểm: 0</div>
+  <button onclick="resetGame()">🔄 Chơi lại</button>
+
+  <!-- Âm thanh -->
+  <audio id="correctSound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+  <audio id="wrongSound" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+
+  <script>
+    const categories = {
+      "Cá": ["Cá ngừ", "Cá thu", "Cá chim", "Cá mập", "Cá mòi"],
+      "Giáp xác": ["Tôm hùm", "Tôm sú", "Cua biển", "Ghẹ", "Mực ống"],
+      "Thân mềm": ["Sò điệp", "Ngao", "Hàu", "Ốc biển", "Bạch tuộc"],
+      "Khác": ["San hô", "Rùa biển", "Sứa", "Cá heo", "Cá voi"]
+    };
+
+    const images = {
+      "Cá ngừ": "https://upload.wikimedia.org/wikipedia/commons/3/3a/Thunnus_albacares.png",
+      "Cá thu": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Scomberomorus_commerson.png",
+      "Cá chim": "https://upload.wikimedia.org/wikipedia/commons/3/39/Pampus_argenteus.jpg",
+      "Cá mập": "https://upload.wikimedia.org/wikipedia/commons/5/56/White_shark.jpg",
+      "Cá mòi": "https://upload.wikimedia.org/wikipedia/commons/6/65/Sardina_pilchardus.jpg",
+      "Tôm hùm": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Homarus_gammarus1.jpg",
+      "Tôm sú": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Penaeus_monodon.jpg",
+      "Cua biển": "https://upload.wikimedia.org/wikipedia/commons/d/d8/Portunus_trituberculatus.jpg",
+      "Ghẹ": "https://upload.wikimedia.org/wikipedia/commons/6/65/Portunus_armatus.png",
+      "Mực ống": "https://upload.wikimedia.org/wikipedia/commons/2/25/Loligo_vulgaris.jpg",
+      "Sò điệp": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Pecten_maximus.jpg",
+      "Ngao": "https://upload.wikimedia.org/wikipedia/commons/2/29/Ruditapes_philippinarum.jpg",
+      "Hàu": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Ostrea_edulis.jpg",
+      "Ốc biển": "https://upload.wikimedia.org/wikipedia/commons/2/22/Conus_textile_shell.jpg",
+      "Bạch tuộc": "https://upload.wikimedia.org/wikipedia/commons/5/57/Octopus_vulgaris.jpg",
+      "San hô": "https://upload.wikimedia.org/wikipedia/commons/2/23/Acropora_cervicornis.jpg",
+      "Rùa biển": "https://upload.wikimedia.org/wikipedia/commons/f/f3/Green_turtle_swimming_in_Kona.jpg",
+      "Sứa": "https://upload.wikimedia.org/wikipedia/commons/0/01/Aurelia_aurita.jpg",
+      "Cá heo": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Common_dolphin_noaa.jpg",
+      "Cá voi": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Bluewhale_2.jpg"
+    };
+
+    let score = 0;
+
+    function initGame() {
+      document.getElementById("game").innerHTML = "";
+      for (const cat in categories) {
+        const div = document.createElement("div");
+        div.className = "category";
+        div.dataset.category = cat;
+        div.innerHTML = "<h2>" + cat + "</h2>";
+        div.ondragover = (e) => e.preventDefault();
+        div.ondrop = drop;
+        document.getElementById("game").appendChild(div);
+      }
+      // thêm các item
+      for (const cat in categories) {
+        categories[cat].forEach(item => {
+          const div = document.createElement("div");
+          div.className = "item";
+          div.draggable = true;
+          div.dataset.category = cat;
+          div.ondragstart = drag;
+          div.innerHTML = `<img src="${images[item]}" alt="${item}"><span>${item}</span>`;
+          document.body.appendChild(div);
+        });
+      }
+    }
+
+    function drag(event) {
+      event.dataTransfer.setData("text", event.target.dataset.category + "|" + event.target.innerHTML);
+    }
+
+    function drop(event) {
+      event.preventDefault();
+      const data = event.dataTransfer.getData("text");
+      const [category, content] = data.split("|");
+      if (event.currentTarget.dataset.category === category) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "item";
+        wrapper.innerHTML = content;
+        event.currentTarget.appendChild(wrapper);
+        score++;
+        document.getElementById("score").innerText = "Điểm: " + score;
+        document.getElementById("correctSound").play();
+      } else {
+        document.getElementById("wrongSound").play();
+      }
+    }
+
+    function resetGame() {
+      score = 0;
+      document.getElementById("score").innerText = "Điểm: 0";
+      document.querySelectorAll(".item").forEach(e => e.remove());
+      initGame();
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
